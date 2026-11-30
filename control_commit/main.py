@@ -204,9 +204,46 @@ def add_icon_to_commit_message(commit_type: str, existing_commit_msg: str) -> st
     return existing_commit_msg
 
 
+def uncommitted_changes() -> list[str]:
+    """
+    Lists the kinds of tracked changes that are not part of HEAD.
+
+    An amend re-runs the pre-commit hooks, and pre-commit stashes the unstaged changes
+    and restores them afterwards; with nested amends that restore can overwrite work.
+    Staged changes would also be swept into the amended commit and pushed. Untracked
+    files are neither stashed nor amended, so they do not count.
+
+    Returns:
+        list[str]: "unstaged" and/or "staged"; empty when the tree matches HEAD.
+    """
+    found = []
+    for kind, args in (
+        ("unstaged", ["git", "diff", "--quiet"]),
+        ("staged", ["git", "diff", "--cached", "--quiet"]),
+    ):
+        try:
+            result = subprocess.run(
+                args, capture_output=True, check=False, timeout=GIT_TIMEOUT_SECONDS
+            )
+        except (subprocess.TimeoutExpired, OSError) as e:
+            logger.error(f"Could not inspect the working tree: {e}")
+            sys.exit(1)
+        if result.returncode == 1:
+            found.append(kind)
+        elif result.returncode != 0:
+            logger.error(
+                f"Could not inspect the working tree: {' '.join(args)} exited {result.returncode}"
+            )
+            sys.exit(1)
+    return found
+
+
 def amend_commit(new_commit_msg: str) -> None:
     """
     Amends the current commit with the new commit message.
+
+    Refuses to amend while the working tree or the index has changes that are not in HEAD
+    (see uncommitted_changes): the amend would put that work at risk or push it unnoticed.
 
     Args:
         new_commit_msg (str): The new commit message.
@@ -214,6 +251,14 @@ def amend_commit(new_commit_msg: str) -> None:
     Raises:
         subprocess.CalledProcessError: If git amend fails.
     """
+    pending = uncommitted_changes()
+    if pending:
+        logger.error(
+            f"Not adding the icon: there are {' and '.join(pending)} changes that are not in the commit. "
+            "Amending now could overwrite them or push them by accident."
+        )
+        logger.error("Commit them or set them aside yourself, then run 'git push' again.")
+        sys.exit(1)
     try:
         # Amend the commit with the new commit message
         subprocess.run(["git", "commit", "--amend", "-m", new_commit_msg], check=True)

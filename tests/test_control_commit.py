@@ -12,6 +12,7 @@ from control_commit.main import (
     has_square_brackets,
     main,
     read_head_commit_message,
+    uncommitted_changes,
     validate_commit_message,
 )
 
@@ -156,6 +157,7 @@ def test_main_validates_head_not_a_stale_commit_editmsg(commit_msg_repo, monkeyp
 
 def test_amend_commit_invokes_git(mocker):
     """The commit is amended via git with the new message."""
+    mocker.patch("control_commit.main.uncommitted_changes", return_value=[])
     mock_run = mocker.patch("control_commit.main.subprocess.run")
     amend_commit("✨ feat: add feature")
     mock_run.assert_called_once_with(
@@ -163,8 +165,51 @@ def test_amend_commit_invokes_git(mocker):
     )
 
 
+def test_amend_commit_clean_tree_amends_head(commit_msg_repo, tmp_path):
+    """With nothing pending, HEAD gets the iconed message (real repo, real amend)."""
+    (tmp_path / "a.txt").write_text("one\n", encoding="utf-8")
+    _git("add", "a.txt")
+    commit_msg_repo("feat: add feature")
+    amend_commit("✨ feat: add feature")
+    assert read_head_commit_message() == "✨ feat: add feature"
+
+
+@pytest.mark.parametrize("stage", [False, True])
+def test_amend_commit_refuses_with_pending_changes(commit_msg_repo, tmp_path, stage):
+    """CA-INCIDENTE-048: with unstaged (or staged) tracked changes the amend is refused,
+    HEAD is untouched and the pending work stays exactly as it was."""
+    tracked = tmp_path / "a.txt"
+    tracked.write_text("one\n", encoding="utf-8")
+    _git("add", "a.txt")
+    commit_msg_repo("feat: add feature")
+    tracked.write_text("work in progress\n", encoding="utf-8")
+    if stage:
+        _git("add", "a.txt")
+    with pytest.raises(SystemExit) as exc_info:
+        amend_commit("✨ feat: add feature")
+    assert exc_info.value.code == 1
+    assert read_head_commit_message() == "feat: add feature"
+    assert tracked.read_text(encoding="utf-8") == "work in progress\n"
+
+
+def test_uncommitted_changes_ignores_untracked_files(commit_msg_repo, tmp_path):
+    """Untracked files are neither stashed nor amended, so they do not block."""
+    commit_msg_repo("feat: add feature")
+    (tmp_path / "new.txt").write_text("x\n", encoding="utf-8")
+    assert uncommitted_changes() == []
+
+
+def test_uncommitted_changes_outside_a_repo_exits_1(tmp_path, monkeypatch):
+    """If git cannot inspect the tree, it fails closed instead of amending blindly."""
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exc_info:
+        uncommitted_changes()
+    assert exc_info.value.code == 1
+
+
 def test_amend_commit_failure_exits_1(mocker):
     """A git failure while amending exits with code 1."""
+    mocker.patch("control_commit.main.uncommitted_changes", return_value=[])
     mocker.patch(
         "control_commit.main.subprocess.run",
         side_effect=subprocess.CalledProcessError(1, "git"),
