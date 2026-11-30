@@ -1,3 +1,14 @@
+## [1.1.25] - 2026-11-30
+
+### Bug Fixes
+
+- **core**: validate-commit refuses to amend while tracked changes are pending
+
+### Chores
+
+- **core**: promote the validate-commit amend guard through to main (`patch candidate`)
+- **core**: remove ossf scorecard steps from ci
+
 ## [1.1.24] - 2026-11-21
 
 ### Bug Fixes
