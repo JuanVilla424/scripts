@@ -23,6 +23,10 @@ from logging.handlers import RotatingFileHandler
 # Initialize the logger
 logger = logging.getLogger(__name__)
 
+# A footer or copyright notice: "© 2026 …", "Copyright (c) 2026 …" or "2026 - …". A date in the
+# text ("since 2026-12-15") is not one, and rewriting it would falsify the document.
+FOOTER_LINE_PATTERN = re.compile(r"©|\(c\)|\bcopyright\b|^\s*20\d{2}\s+-\s", re.IGNORECASE)
+
 
 def parse_arguments() -> argparse.Namespace:
     """
@@ -90,6 +94,9 @@ def update_markdown_footers(md_files: List[str], current_year: int) -> None:
     """
     Updates the footer year in specified Markdown files.
 
+    Only a footer or copyright line (see FOOTER_LINE_PATTERN) is rewritten, and only the last one
+    of the file that still carries last year. Any other line with a year stays as it is.
+
     Args:
         md_files (List[str]): List of Markdown file paths.
         current_year (int): The current year.
@@ -122,14 +129,18 @@ def update_markdown_footers(md_files: List[str], current_year: int) -> None:
                 logger.debug(f"No years to update found in {md_file}. Skipping.")
                 continue
 
-        # Replace the last occurrence of a year in the footer
-        # Assumption: The footer is at the end of the file
+        # Replace the year in the last footer or copyright line that still has last year.
+        # Only such a line is touched: a date of last year anywhere else is left as written.
         lines = content.strip().split("\n")
         footer_updated = False
 
         for i in range(len(lines) - 1, -1, -1):
             line = lines[i]
-            if year_pattern.search(line) and line.__contains__(str(int(current_year) - 1)):
+            if (
+                FOOTER_LINE_PATTERN.search(line)
+                and year_pattern.search(line)
+                and line.__contains__(str(int(current_year) - 1))
+            ):
                 new_line = year_pattern.sub(str(current_year), line, count=1)
                 lines[i] = new_line
                 footer_updated = True

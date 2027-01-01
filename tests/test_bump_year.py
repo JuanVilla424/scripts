@@ -76,6 +76,52 @@ def test_update_footer_only_touches_last_matching_line(tmp_path):
     assert lines[-1] == f"© {CURRENT_YEAR} Footer"
 
 
+def test_update_footer_leaves_dates_in_the_text_untouched(tmp_path):
+    """A date of last year in the text is not a footer: only the copyright line is bumped."""
+    md_file = tmp_path / "CONTRIBUTING.md"
+    md_file.write_text(
+        f"# Guide\n\nRule in force since {CURRENT_YEAR - 1}-12-27.\n\n"
+        f"© {CURRENT_YEAR - 1} Example Corp\n\nLast reviewed on {CURRENT_YEAR - 1}-12-15.\n",
+        encoding="utf-8",
+    )
+    update_markdown_footers([str(md_file)], CURRENT_YEAR)
+    lines = md_file.read_text(encoding="utf-8").splitlines()
+    assert lines[2] == f"Rule in force since {CURRENT_YEAR - 1}-12-27."
+    assert lines[4] == f"© {CURRENT_YEAR} Example Corp"
+    assert lines[6] == f"Last reviewed on {CURRENT_YEAR - 1}-12-15."
+
+
+def test_update_footer_second_run_does_not_move_on_to_dates(tmp_path):
+    """With the footer already bumped, a second run leaves the dates of last year alone."""
+    md_file = tmp_path / "README.md"
+    original = (
+        f"There is no `testing` branch since {CURRENT_YEAR - 1}-12-15.\n\n"
+        f"{CURRENT_YEAR} - Owner: Example Corp. All rights reserved.\n"
+    )
+    md_file.write_text(original, encoding="utf-8")
+    update_markdown_footers([str(md_file)], CURRENT_YEAR)
+    assert md_file.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize(
+    "footer",
+    [
+        "© {year} Example Corp. All rights reserved.",
+        "Copyright (c) {year} Example Corp",
+        "    Copyright (C)  {year}  Example",
+        "{year} - This project is licensed under the MIT License.",
+        "{year} - © Example Corp. All rights reserved.",
+    ],
+)
+def test_update_footer_bumps_every_footer_form(tmp_path, footer):
+    """Every footer and copyright form the repositories use is bumped."""
+    md_file = tmp_path / "LICENSE"
+    md_file.write_text(f"Title\n\n{footer.format(year=CURRENT_YEAR - 1)}\n", encoding="utf-8")
+    update_markdown_footers([str(md_file)], CURRENT_YEAR)
+    last_line = md_file.read_text(encoding="utf-8").splitlines()[-1]
+    assert last_line == footer.format(year=CURRENT_YEAR)
+
+
 def test_update_footer_skips_file_already_at_current_year(tmp_path, caplog):
     """A footer already at the current year is left untouched."""
     md_file = tmp_path / "README.md"
