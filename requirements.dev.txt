@@ -5,24 +5,24 @@
 
 # Pre-Commit for hook management (virtualenv / filelock floors set by the security advisories)
 pre-commit>=4.7.0
-virtualenv>=21.14.9
-filelock>=4.2.1
+virtualenv>=21.19.0
+filelock>=4.7.0
 
 # Linters and formatters
-pylint>=4.0.9
-yamllint>=1.35.0
-isort>=6.0.1
-black>=26.10.1
+pylint>=4.2.1
+yamllint>=1.38.0
+isort>=9.0.2
+black>=26.12.0
 
 # Toml for pyproject.toml management
-toml>=0.10.0
+toml>=0.10.2
 
 # Poetry for package management
-poetry>=2.4.1
+poetry>=2.5.4
 
 # Testing
-pytest>=9.0.3
-pytest-cov>=6.0.0
-coverage>=7.17.2
-httpx>=0.28.1
-anyio>=4.14.2
+pytest>=9.2.0
+pytest-cov>=7.1.0
+coverage>=7.18.1
+httpx>=0.29.0
+anyio>=4.17.0

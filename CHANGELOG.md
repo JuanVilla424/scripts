@@ -1,3 +1,13 @@
+## [1.1.26] - 2027-01-01
+
+### Bug Fixes
+
+- **core**: bump-year only rewrites footer and copyright lines
+
+### Documentation
+
+- **core**: state which lines bump-year rewrites (`patch candidate`)
+
 ## [1.1.25] - 2026-11-30
 
 ### Bug Fixes
