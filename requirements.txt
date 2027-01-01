@@ -4,20 +4,20 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Setuptools / Wheel for builds
-setuptools>=84.1.0
-wheel>=0.47.0
+setuptools>=84.2.1
+wheel>=0.48.0
 
 # Bump2Version for version release control
 bump2version>=1.0.1
 
 # Python-dotenv for environment management
-python-dotenv>=1.2.4
+python-dotenv>=1.2.5
 
 # Requests + certifi + idna for HTTP and TLS (urllib3 floor set by the security advisories)
 requests>=2.34.2
-urllib3>=2.8.0
-certifi>=2026.10.18
-idna>=3.20
+urllib3>=2.8.1
+certifi>=2026.11.20
+idna>=3.22
 
 # Cryptography for key management / encryption
-cryptography>=50.0.0
+cryptography>=51.0.1
