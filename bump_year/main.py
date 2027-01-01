@@ -4,7 +4,8 @@ bump_year.py
 
 A script to bump the year part of the version in pyproject.toml.
 Resets major and minor versions to 0 when the year is incremented.
-Additionally, updates the footers of specified Markdown files that contain the year.
+Additionally, updates the year in the footer or copyright line of the specified Markdown files.
+A date inside the text of a file is never rewritten.
 
 Usage:
     python bump_year.py
